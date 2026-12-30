@@ -10,6 +10,8 @@
   var ROWS_DRAWN = 500;
   // A few chips start out on show; more than this start folded away.
   var CHIPS_OPEN = 12;
+  // The one thing a page says when the watcher cannot be read, whatever the reason.
+  var UNREADABLE = "Sky Above can't be reached just now. Reload the page to try again.";
 
   function escape(text) {
     return String(text).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; });
@@ -58,7 +60,8 @@
     summary.textContent = said;
   }
 
-  // Reads url once and hands it to render, or says on the status line what went wrong.
+  // Reads url once and hands it to render. When it cannot, the status line says so in plain
+  // words and the reason goes to the browser's console.
   function load(fetcher, url, status, render) {
     return fetcher(url, { cache: "no-store" })
       .then(function (response) {
@@ -70,7 +73,8 @@
         status.hidden = true;
       })
       .catch(function (error) {
-        status.textContent = "Could not read it: " + error.message;
+        console.warn("could not read " + url + ":", error);
+        status.textContent = UNREADABLE;
         status.hidden = false;
       });
   }

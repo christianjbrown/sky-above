@@ -109,10 +109,17 @@ describe("the flights page", () => {
     expect(document.getElementById("flights-status").hidden).toBe(true);
   });
 
-  it("says what went wrong when the watcher cannot be read", async () => {
-    await window.FlightsPage.load(answer({}, false, 502));
-    expect(document.getElementById("flights-status").textContent).toBe("Could not read it: the watcher answered 502");
-    expect(document.getElementById("flights-status").hidden).toBe(false);
+  it.each([
+    ["answers with an error", () => answer({}, false, 502)],
+    ["cannot be reached", () => vi.fn().mockRejectedValue(new TypeError("Failed to fetch"))],
+  ])("says so in plain words when the watcher %s, and keeps the reason for the console", async (_case, fetcher) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await window.FlightsPage.load(fetcher());
+    const status = document.getElementById("flights-status");
+    expect(status.textContent).toBe("Sky Above can't be reached just now. Reload the page to try again.");
+    expect(status.hidden).toBe(false);
+    expect(warn).toHaveBeenCalledWith(expect.any(String), expect.any(Error));
+    warn.mockRestore();
   });
 });
 
